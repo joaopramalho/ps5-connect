@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from .cloud import CloudClient
 from .credentials import load_token
 from .service import BusyError, Service
+from .presence import PresenceReader
 
 
 class LaunchRequest(BaseModel):
@@ -32,6 +33,7 @@ def create_app(service=None, api_key=None):
             account = PSNAWP(token)
             worker = Service(CloudClient(account.authenticator, cache_ttl=300))
         app.state.worker = worker
+        app.state.presence = PresenceReader(account) if service is None else getattr(worker, 'presence', None)
         try:
             yield
         finally:
@@ -64,6 +66,13 @@ def create_app(service=None, api_key=None):
     @app.get("/consoles/{duid}/games")
     def games(duid: str):
         return read(app.state.worker.client.games, duid)
+
+    @app.get("/presence")
+    def presence():
+        reader = app.state.presence
+        if reader is None:
+            raise HTTPException(503, "Presence unavailable")
+        return read(reader.get)
 
     @app.post("/launch", status_code=202)
     def launch(body: LaunchRequest):

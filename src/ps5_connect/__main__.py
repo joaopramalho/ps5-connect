@@ -7,6 +7,7 @@ import time
 
 from .credentials import load_token, save_token, forget_token
 from .metadata import enrich
+from .presence import PresenceReader
 
 from .cloud import CloudClient, CloudError
 
@@ -17,6 +18,7 @@ def main():
     sub.add_parser("consoles")
     sub.add_parser("login")
     sub.add_parser("logout")
+    sub.add_parser("presence")
     games = sub.add_parser("games")
     games.add_argument("--console", required=True)
     games.add_argument("--details", action="store_true")
@@ -41,6 +43,8 @@ def main():
             client.consoles()
             save_token(token)
             result = {"authenticated": True, "saved": True}
+        elif args.command == "presence":
+            result = PresenceReader(account).get()
         elif args.command == "consoles":
             result = [{"duid": row["duid"], "name": (row.get("device") or {}).get("name")}
                       for row in client.consoles()]

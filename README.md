@@ -47,3 +47,9 @@ uvicorn ps5_connect.api:create_app --factory --host 127.0.0.1 --port 8765
 Use a separate terminal with the same API key. Never publish the key or expose this HTTP service to the internet. Loopback only by default in the example. One worker only. The server uses the saved NPSSO and reuses one PSN session; the console and inventory caches expire after 300 seconds. Health checks only process health, not console connectivity. Commands are queued in memory, lost on restart, and never automatically retried. HTTP 202 means queued, not accepted by Sony. Poll GET /operations/{operation_id} for submitted/completed/unknown. A completed cloud command does not measure when the game appears on screen. Reads and launches share a bounded serialized worker; reads can wait behind launches. Independent wake and standby remain unimplemented.
 
 Endpoints (all require Authorization: Bearer API_KEY): GET /health, GET /consoles, GET /consoles/{duid}/games, POST /launch with JSON duid and title_id, GET /operations/{operation_id}.
+
+## v0.4 presence and experimental power
+
+`python -m ps5_connect presence` or authenticated GET /presence reports account-level online status and reported games; physical power state remains unknown. Cache TTL 15 seconds. It is not a per-console sensor.
+
+The optional Remote Play experiment is separate from the server. See [power research](docs/power.md). No production power endpoints until hardware validation.

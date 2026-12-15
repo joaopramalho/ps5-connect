@@ -1,0 +1,7 @@
+# Remote power research
+
+Cloud launch from rest is verified by the owner. No independent cloud wake or standby command is verified. PSNAWP user.get_presence supplies account-level activity, not physical power. Offline may mean rest, off, hidden status or no connection.
+
+The [chiaki-lib session bindings](https://github.com/Rothen/chiaki-lib/blob/main/pybind/bindings/pydef_session.cpp) expose connect_psn_connection, start, is_connected, go_to_bed and stop. [chiaki-py OAuth](https://github.com/Rothen/chiaki-py/blob/main/chiaki_py/psn/auth.py) provides the separate Remote Play OAuth flow. The experiment uses these external packages without vendoring their AGPL code; review license implications before distribution. No native dependency is required by the regular service.
+
+Experimental hardware procedure (Linux): install chiaki-py in a separate venv if possible. Enable Remote Play and network wake. Run `timeout 180s python -m ps5_connect.remote_probe wake` and follow the browser login. Run standby separately only after saving the game. The experiment opens a streaming session, which may consume resources or interrupt local play; no persistent streaming intended. If native wheels or bindings fail, stop and report the exception type. No real console validation or native integration tests yet. Never expose OAuth URLs containing returned authorization codes. Do not use the NPSSO as a Remote Play token. No automatic standby on offline status.
