@@ -17,8 +17,10 @@ def title_id(value: str) -> str:
 
 
 class CloudClient:
-    def __init__(self, transport):
+    def __init__(self, transport, cache_ttl=0):
         self.transport = transport
+        self.cache_ttl = cache_ttl
+        self._cache = {}
 
     def request(self, method, path, **kwargs):
         response = getattr(self.transport, method)(
@@ -36,6 +38,9 @@ class CloudClient:
         return data
 
     def consoles(self, inventory=False):
+        cached = self._cache.get(inventory)
+        if cached and time.monotonic() < cached[0]:
+            return cached[1]
         found = {}
         for offset in range(0, 100, 10):
             data = self.request("get", "clients", params={
@@ -50,7 +55,10 @@ class CloudClient:
                         found[row["duid"]] = row
             if len(rows) < 10:
                 break
-        return list(found.values())
+        rows = list(found.values())
+        if self.cache_ttl:
+            self._cache[inventory] = (time.monotonic() + self.cache_ttl, rows)
+        return rows
 
     def select(self, duid, inventory=False):
         matches = [c for c in self.consoles(inventory) if c["duid"] == duid]
@@ -71,7 +79,7 @@ class CloudClient:
                 continue
         return sorted(titles)
 
-    def launch(self, duid, game, timeout=30):
+    def launch(self, duid, game, timeout=30, on_submitted=None):
         if not 0 < timeout <= 180:
             raise ValueError("Timeout must be between 0 and 180 seconds")
         started = time.monotonic()
@@ -85,6 +93,8 @@ class CloudClient:
         if not isinstance(command_id, str) or not command_id:
             raise CloudError("No command ID returned; do not blindly retry")
         submitted = time.monotonic()
+        if on_submitted:
+            on_submitted(command_id)
         end = submitted + timeout
         while time.monotonic() < end:
             data = self.request("get", "commands", params={

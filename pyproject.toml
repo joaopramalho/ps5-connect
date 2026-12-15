@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ps5-connect"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.12"
 dependencies = ["PSNAWP>=3,<4"]
 
 [project.optional-dependencies]
-test = ["pytest>=8,<10"]
+test = ["pytest>=8,<10", "httpx>=0.27,<1", "fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
+server = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
