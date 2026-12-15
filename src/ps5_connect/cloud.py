@@ -72,15 +72,20 @@ class CloudClient:
         return sorted(titles)
 
     def launch(self, duid, game, timeout=30):
+        if not 0 < timeout <= 180:
+            raise ValueError("Timeout must be between 0 and 180 seconds")
+        started = time.monotonic()
         game = title_id(game)
         self.select(duid)
+        selected = time.monotonic()
         result = self.request("post", "commands", json={"commandDetail": {
             "platform": "PS5", "duid": duid, "commandType": "launchTitle",
             "parameters": {"titleIds": [game]}}})
         command_id = result.get("commandId")
         if not isinstance(command_id, str) or not command_id:
             raise CloudError("No command ID returned; do not blindly retry")
-        end = time.monotonic() + timeout
+        submitted = time.monotonic()
+        end = submitted + timeout
         while time.monotonic() < end:
             data = self.request("get", "commands", params={
                 "platform": "PS5", "commandIds": command_id,
@@ -99,6 +104,9 @@ class CloudClient:
                 if status in failures or result in failures:
                     raise CloudError("Console rejected launch")
                 if status == "completed":
-                    return {"command_id": command_id, "status": "completed"}
+                    return {"command_id": command_id, "status": "completed",
+                            "selection_seconds": round(selected-started, 2),
+                            "submission_seconds": round(submitted-selected, 2),
+                            "confirmation_seconds": round(time.monotonic()-submitted, 2)}
             time.sleep(min(1, max(0, end-time.monotonic())))
         raise CloudError("Launch confirmation timed out; actual console state unknown")
